@@ -2,6 +2,7 @@
 #include "player.h"
 #include "inventory.h"
 #include <curses.h>
+#include <stdarg.h>
 //#include <windows.h>
 
 #define BIOME_COUNT 4
@@ -12,6 +13,7 @@
 #define PORTAL_STAMINA_COST 5
 #define INFO_AREA_Y_SIZE 10
 #define INFO_AREA_X_SIZE 30
+#define LOOP_DURABILITY_MODIF 2
 
 
 enum BIOME_ID {
@@ -34,7 +36,8 @@ enum MAPCELLS {
 typedef struct {
 	enum BIOME_ID id;
 	char name[BIOME_NAME_LEN];
-	int obstruction_chance;
+	int obstruction_chance, herb_chance;
+	int enemy_coeff;
 	int stamina_rate;
 	int gold_rate;
 	enum MAPCELLS cell_empty;
@@ -46,10 +49,13 @@ typedef struct {
 	int home_range;
 	int loop_count;
 	int isMapWithPortal;
+	int** entity_array_pos;
 	BiomeStruct biome;
 }MapStruct;
 
 void RandBiome(MapStruct* map);
+
+void PrintLog(WINDOW* log_area, const char* log, ...);
 
 void update_areas(WINDOW* map_area, WINDOW* info_area);
 

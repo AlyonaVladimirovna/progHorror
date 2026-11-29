@@ -62,7 +62,9 @@ int JourneyKeyboardHandler(int* ptr_nextX, int* ptr_nextY) {
 	case CYRILLIC_LOW_Q:
 	case CYRILLIC_UP_Q: return LOW_Q;
 
-	case LOW_M: return LOW_M;
+	case LOW_M: 
+	case CYRILLIC_LOW_M:
+	case CYRILLIC_UP_M: return LOW_M;
 
 	default: return 1;
 	};

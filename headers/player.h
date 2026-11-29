@@ -9,6 +9,8 @@
 #define DEFAULT_GOLD 10
 #define START_DAY 1
 #define START_HOUR 8
+#define START_ATTACK 5
+#define START_DEFENCE 5
 
 typedef struct {
 	char name[MAX_PLAYER_NAME];
@@ -16,6 +18,7 @@ typedef struct {
 	ItemStack inventory[INVENTORY_SLOTS];
 	int hp, max_hp;
 	int stamina, max_stamina;
+	int attack, defence;
 	int gold;
 	int current_day;
 	int current_hour;
@@ -24,3 +27,5 @@ typedef struct {
 PlayerInstance* CreatePlayer(ItemsDict Item_struct[], int DoRandInventory);
 
 void PrintPlayerCard(PlayerInstance* ptr_player, ItemsDict Item_struct[]);
+
+int AddToInventory(int item_id, PlayerInstance* Player, const ItemsDict Item_struct[]);
