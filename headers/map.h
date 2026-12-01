@@ -2,8 +2,7 @@
 #include "player.h"
 #include "inventory.h"
 #include <curses.h>
-#include <stdarg.h>
-//#include <windows.h>
+
 
 #define BIOME_COUNT 4
 #define BIOME_NAME_LEN 64
@@ -32,12 +31,18 @@ enum MAPCELLS {
 	CELL_swamp_empty = '~'
 };
 
+enum DIRECTIONS {
+	RIGHT,
+	LEFT,
+	DOWN,
+	UP
+};
+
 
 typedef struct {
 	enum BIOME_ID id;
 	char name[BIOME_NAME_LEN];
 	int obstruction_chance, herb_chance;
-	int enemy_coeff;
 	int stamina_rate;
 	int gold_rate;
 	enum MAPCELLS cell_empty;

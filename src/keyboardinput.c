@@ -26,7 +26,6 @@ int MenuKeyboardHandler() {
 }
 
 
-
 int JourneyKeyboardHandler(int* ptr_nextX, int* ptr_nextY) {
 	int key = getch();
 	if (key == ERR) return NULL;
@@ -68,4 +67,29 @@ int JourneyKeyboardHandler(int* ptr_nextX, int* ptr_nextY) {
 
 	default: return 1;
 	};
+}
+
+int EnemyEncounterKeyboardHandler() {
+	int key = getch();
+	if (key == ERR) return NULL;
+
+	switch (key) {
+		case KEY_DOWN:
+		case CYRILLIC_LOW_S3:
+		case CYRILLIC_UP_S2:
+		case LOW_S:
+		case UP_S: return 1;
+
+		case KEY_UP:
+		case CYRILLIC_LOW_W3:
+		case CYRILLIC_UP_W2:
+		case LOW_W:
+		case UP_W: return -1;
+
+		case KEY_ENTER:
+		case '\n':
+		case '\r': return ENTER;
+		default: return 0;
+
+	}
 }

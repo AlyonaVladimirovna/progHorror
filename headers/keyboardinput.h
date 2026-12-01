@@ -41,3 +41,5 @@ enum KEYS {
 int MenuKeyboardHandler();
 
 int JourneyKeyboardHandler(int* ptr_nextX, int* ptr_nextY);
+
+int EnemyEncounterKeyboardHandler();

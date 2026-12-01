@@ -14,6 +14,16 @@ void W_EraseRefresh(WINDOW* window) {
 	wrefresh(window);
 }
 
+void PrintLog(WINDOW* log_area, const char* log, ...) {
+	W_EraseRefresh(log_area);
+
+	va_list args;
+	va_start(args, log);
+	vw_printw(log_area, log, args);
+	va_end(args);
+
+	wrefresh(log_area);
+}
 
 void GenerateDiary(char* character_name, int current_day, int current_hour, const ItemStack* inventory_array, const ItemsDict Item_struct[]) {
 	FILE* diary = fopen("files/diary.txt", "a");
@@ -28,6 +38,7 @@ void GenerateDiary(char* character_name, int current_day, int current_hour, cons
 	fprintf(diary, "\n___\n");
 	fclose(diary);
 }
+
 
 
 //Вычисление нового дня и часа после работы

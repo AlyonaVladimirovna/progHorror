@@ -18,6 +18,7 @@ PlayerInstance* CreatePlayer(ItemsDict Item_struct[], int doRandInventory) {
 	Player->gold = DEFAULT_GOLD;
 	Player->attack = START_ATTACK;
 	Player->defence = START_DEFENCE;
+	Player->crit = START_CRIT;
 	if (doRandInventory) {
 		for (int i = 0; i < INVENTORY_SLOTS; i++) {
 			Player->inventory[i].id = Item_struct[rand() % MAX_ITEMS].id;

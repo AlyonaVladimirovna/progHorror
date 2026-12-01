@@ -5,6 +5,7 @@
 #include "colors.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <windows.h>
 
 
 
@@ -14,7 +15,6 @@ void RandBiome(MapStruct* map) {
 	.name = "Лес",
 	.obstruction_chance = 20,
 	.herb_chance = 5,
-	.enemy_coeff = 10,
 	.stamina_rate = 1,
 	.gold_rate = 1,
 	.cell_empty = CELL_default_empty
@@ -25,7 +25,6 @@ void RandBiome(MapStruct* map) {
 	.name = "Топь",
 	.obstruction_chance = 25,
 	.herb_chance = 15,
-	.enemy_coeff = 8,
 	.stamina_rate = 2,
 	.gold_rate = 2,
 	.cell_empty = CELL_swamp_empty
@@ -36,7 +35,6 @@ void RandBiome(MapStruct* map) {
 	.name = "Редколесье",
 	.obstruction_chance = 10,
 	.herb_chance = 8,
-	.enemy_coeff = 15,
 	.stamina_rate = 1,
 	.gold_rate = 1,
 	.cell_empty = CELL_default_empty
@@ -47,7 +45,6 @@ void RandBiome(MapStruct* map) {
 	.name = "Секвойи",
 	.obstruction_chance = 10,
 	.herb_chance = 10,
-	.enemy_coeff = 8,
 	.stamina_rate = 1,
 	.gold_rate = 2,
 	.cell_empty = CELL_default_empty
@@ -62,16 +59,7 @@ void RandBiome(MapStruct* map) {
 	}
 }
 
-void PrintLog(WINDOW* log_area, const char* log, ...) {
-	W_EraseRefresh(log_area);
 
-	va_list args;
-	va_start(args, log);
-	vw_printw(log_area, log, args);
-	va_end(args);
-
-	wrefresh(log_area);
-}
 
 void update_areas(WINDOW* map_area, WINDOW* info_area) {
 	wnoutrefresh(map_area);
@@ -156,8 +144,8 @@ void PrintMap(MapStruct map, int sleep, WINDOW* map_area) {
 
 void GetRandomCoords(int* ptr_x, int* ptr_y, MapStruct map) {
 	do {
-		*ptr_x = rand() % map.size,
-			* ptr_y = rand() % map.size;
+		*ptr_x = rand() % map.size;
+		* ptr_y = rand() % map.size;
 	} while (map.map_array[*ptr_y][*ptr_x] == CELL_tree);
 }
 
@@ -170,26 +158,44 @@ void PrintBottomBar(MapStruct map, PlayerInstance Player, WINDOW* info_area, int
 	wprintw(info_area, "Q - Выход у костра (^)");
 }
 
+void JourneyResume(PlayerInstance* Player, MapStruct* Map, int res_count, int enemy_count) {
+	FILE* diary = fopen("files/diary.txt", "a");
+	if (diary == NULL) { printw("Не удалось открыть файл дневника\n"); return; }
+	fprintf(diary, "\n===Сводка приключения===\n");
+	fprintf(diary, "Имя: %s\nДальность: %d\nВремя: %d День %d:00\nРесурсов добыто: %d\nМонстров побеждено: %d\n",\
+	Player->name, Map->home_range, Player->current_day, Player->current_hour, res_count, enemy_count);
+	fprintf(diary, "---------\n");
+	fclose(diary);
+}
+
 
 void Journey(PlayerInstance* ptr_Player, const ItemsDict Item_struct[]) {
 	InitColorpairsMap();
+	ULONGLONG current_time = GetTickCount64();
 	if (ptr_Player == NULL) { printw("Указатель на PlayerInstance равен NULL"); return; }
-	nodelay(stdscr, TRUE);
+	
 	MapStruct map;
 	GenerateMap(&map);
 	if (&map == NULL) { printw("Указатель на MapStruct равен NULL"); return; }
 	int entity_count;
+	int enemy_count;
 	WINDOW* info_area = newwin(INFO_AREA_Y_SIZE, INFO_AREA_X_SIZE, 0, map.size + 3);
 	WINDOW* map_area = newwin(map.size, map.size, 0, 0);
 	WINDOW* log_area = newwin(5, INFO_AREA_X_SIZE+1, INFO_AREA_Y_SIZE + 1, map.size + 3);
+	nodelay(stdscr, TRUE);
 	map.isMapWithPortal = 0;
 	map.loop_count = 0;
 	map.home_range = 0;
 	int next_x, next_y, key;
 	int isMapSavedForLoop = 0;
-
+	int encounter;
+	int res_count = 0;
+	int defeated_enemy_count = 0;
 	int entity_pos;
+	int dir, randenemy;
 	StaticEntities* entity_array = generateStaticEntitiesArray(&map, &entity_count);
+	DynamicEntities* enemy_array = generateDynamicEntitiesArray(map, &enemy_count);
+
 
 	GetRandomCoords(&next_x, &next_y, map);
 	ptr_Player->coordX = next_x;
@@ -198,11 +204,13 @@ void Journey(PlayerInstance* ptr_Player, const ItemsDict Item_struct[]) {
 	PrintMap(map, 50, map_area);
 	PrintBottomBar(map, *ptr_Player, info_area, isMapSavedForLoop);
 	printEntities(entity_array, entity_count, map_area);
+	printDynamicEntities(enemy_array, enemy_count, map_area);
 	mvwprintw(map_area, ptr_Player->coordY, ptr_Player->coordX, "%c", CELL_player);
 	update_areas(map_area, info_area);
 	while (!((key = JourneyKeyboardHandler(&next_x, &next_y)) == LOW_Q && map.map_array[ptr_Player->coordY][ptr_Player->coordX] == CELL_campfire)) {
 
 		if (ptr_Player->stamina <= 0 || ptr_Player->current_hour == 2) {
+			JourneyResume(ptr_Player, &map, res_count, defeated_enemy_count);
 			delwin(map_area);
 			delwin(info_area);
 			delwin(log_area);
@@ -214,6 +222,32 @@ void Journey(PlayerInstance* ptr_Player, const ItemsDict Item_struct[]) {
 			free(entity_array);
 			DeleteMap(&map);
 			return;
+		}
+		
+
+		randenemy = rand() % enemy_count;
+		dir = rand() % 4;
+		if (current_time - enemy_array[randenemy].last_move_time > ENEMY_MOVE_COOLDOWN) {
+			if (dir == RIGHT) enemy_array[randenemy].nextX += 1;
+			if (dir == LEFT) enemy_array[randenemy].nextX -= 1;
+			if (dir == DOWN) enemy_array[randenemy].nextY += 1;
+			if (dir == UP) enemy_array[randenemy].nextY -= 1;
+			if ((enemy_array[randenemy].nextX < map.size) && (enemy_array[randenemy].nextX > 0) && (enemy_array[randenemy].nextY < map.size) && (enemy_array[randenemy].nextY > 0)) {
+				if (map.map_array[enemy_array[randenemy].nextY][enemy_array[randenemy].nextX] != CELL_tree) {
+					if (enemy_array[randenemy].x == ptr_Player->coordX && enemy_array[randenemy].y == ptr_Player->coordY)
+						mvwprintw(map_area, enemy_array[randenemy].y, enemy_array[randenemy].x, "%c", CELL_player);
+					else mvwprintw(map_area, enemy_array[randenemy].y, enemy_array[randenemy].x, "%c", map.map_array[enemy_array[randenemy].y][enemy_array[randenemy].x]);
+					enemy_array[randenemy].x = enemy_array[randenemy].nextX;
+					enemy_array[randenemy].y = enemy_array[randenemy].nextY;
+					mvwprintw(map_area, enemy_array[randenemy].y, enemy_array[randenemy].x, "%c", enemy_array[randenemy].cell);
+					enemy_array[randenemy].last_move_time = GetTickCount64();
+				}
+			}
+			else {
+				enemy_array[randenemy].nextX = enemy_array[randenemy].x;
+				enemy_array[randenemy].nextY = enemy_array[randenemy].y;
+			}
+			wrefresh(map_area);
 		}
 
 
@@ -237,7 +271,7 @@ void Journey(PlayerInstance* ptr_Player, const ItemsDict Item_struct[]) {
 					if (ptr_Player->stamina + entity_array[entity_pos].hp / 2 > ptr_Player->max_stamina)
 						ptr_Player->stamina = ptr_Player->max_stamina;
 					else ptr_Player->stamina += entity_array[entity_pos].hp / 2;
-					map.entity_array_pos[next_y][next_x] = -1; // НЕ ЗАБЫТЬ ПРО ЛОГИ!!!!
+					map.entity_array_pos[next_y][next_x] = -1; 
 					PrintLog(log_area, "Вы восстановили %d hp и %d выносливости!", entity_array[entity_pos].hp, entity_array[entity_pos].hp / 2);
 					
 				}
@@ -255,22 +289,40 @@ void Journey(PlayerInstance* ptr_Player, const ItemsDict Item_struct[]) {
 						mvwaddch(map_area, entity_array[entity_pos].y, entity_array[entity_pos].x, map.biome.cell_empty);
 						wrefresh(map_area);
 						if (AddToInventory(Item_struct[WOOD].id, ptr_Player, Item_struct) != -1)
+						{
 							PrintLog(log_area, "Вы разрубили дерево! [%s] добавлено в инвентарь", Item_struct[WOOD].name);
-						else PrintLog(log_area,  "Вы разрубили дерево, но в инвентаре нет места!");
+							res_count++;
+						}
+						else PrintLog(log_area, "Вы разрубили дерево, но в инвентаре нет места!");
 						map.map_array[next_y][next_x] = map.biome.cell_empty;
 						map.entity_array_pos[next_y][next_x] = -1;
-					} // НЕ ЗАБЫТЬ ПРО ЛОГИ!!!!!!!1
+					}
 					next_x = ptr_Player->coordX;
 					next_y = ptr_Player->coordY;
 				}
 			}
 			
+			if ((encounter = IsPleyerOnEnemy(ptr_Player, enemy_array, enemy_count)) != -1) {
+				W_EraseRefresh(map_area);
+				W_EraseRefresh(info_area);
+				W_EraseRefresh(log_area);
+				int enctotal = EnemyEncounter(ptr_Player, &enemy_array[encounter]);
+				if (enctotal == 1) { RemoveEnemy(&enemy_array, &enemy_count, encounter); defeated_enemy_count += 1; }
+				PrintMap(map, 50, map_area);
+				PrintBottomBar(map, *ptr_Player, info_area, isMapSavedForLoop);
+				printEntities(entity_array, entity_count, map_area);
+				printDynamicEntities(enemy_array, enemy_count, map_area);
+				mvwprintw(map_area, ptr_Player->coordY, ptr_Player->coordX, "%c", CELL_player);
+				update_areas(map_area, info_area);
+
+			}
 
 			if (map.loop_count > MAP_LOOP_CONST && !map.isMapWithPortal) {
 				int randX, randY;
 				GetRandomCoords(&randX, &randY, map);
 				map.map_array[randY][randX] = CELL_portal;
 				mvwaddch(map_area, randY, randX, CELL_portal);
+				PrintLog(log_area, "Где то появился портал...");
 				PrintBottomBar(map, *ptr_Player, info_area, isMapSavedForLoop);
 				update_areas(map_area, info_area);
 				map.isMapWithPortal = 1;
@@ -335,8 +387,9 @@ void Journey(PlayerInstance* ptr_Player, const ItemsDict Item_struct[]) {
 			}
 		}
 		napms(50);
+		current_time = GetTickCount64();
 	}
-	
+	JourneyResume(ptr_Player, &map, res_count, defeated_enemy_count);
 	EraseRefresh();
 	delwin(map_area);
 	delwin(info_area);

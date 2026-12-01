@@ -11,6 +11,7 @@
 #define START_HOUR 8
 #define START_ATTACK 5
 #define START_DEFENCE 5
+#define START_CRIT 50
 
 typedef struct {
 	char name[MAX_PLAYER_NAME];
@@ -18,7 +19,7 @@ typedef struct {
 	ItemStack inventory[INVENTORY_SLOTS];
 	int hp, max_hp;
 	int stamina, max_stamina;
-	int attack, defence;
+	int attack, defence, crit;
 	int gold;
 	int current_day;
 	int current_hour;

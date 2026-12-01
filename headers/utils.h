@@ -2,10 +2,13 @@
 #include "inventory.h"
 #include "player.h"
 #include <curses.h>
+#include <stdarg.h>
 
 void EraseRefresh();
 
 void W_EraseRefresh(WINDOW* window);
+
+void PrintLog(WINDOW* log_area, const char* log, ...);
 
 void GenerateDiary(char* character_name, int current_day, int current_hour, const ItemStack* inventory_array);
 
