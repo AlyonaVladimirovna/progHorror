@@ -32,12 +32,15 @@ int main() {
 	const char* MENU_NAMES[MENU_COUNT] = {
 	[MENU_exit] = "Выход",
 	[MENU_createPlayer] = "Создать/пересоздать персонажа",
+	[MENU_save] = "Сохранить персонажа",
+	[MENU_load] = "Загрузить персонажа",
 	[MENU_PlayerCard] = "Карточка персонажа",
 	[MENU_time] = "Управление временем",
 	[MENU_inventory] = "Управление инвентарём",
 	[MENU_diary] = "Дневник",
 	[MENU_logs] = "Посмотреть логи",
-	[MENU_journey] = "Отправится в приключение"
+	[MENU_journey] = "Отправится в приключение",
+	[MENU_stats] = "Статистика"
 	};
 
 
@@ -49,12 +52,13 @@ int main() {
 		case MENU_exit:
 			EraseRefresh();
 			if (Player != NULL) {
+				PrintStats(Player);
 				free(Player);
 				printw("память по адресу %p очищена\n", Player);
 			}
 			printw("Выход.\n"); 
 			refresh();
-			napms(500);
+			napms(1000);
 			return 0;
 
 		case MENU_createPlayer:
@@ -64,7 +68,7 @@ int main() {
 			}
 			else {
 				printw("Вы точно хотите пересоздать персонажа? Текущий персонаж %s будет удален!\ny\\n\n", Player->name); refresh();
-				if (YesNoInput()) { free(Player); printw("Память по адресу %p Очищена\n", Player); Player = CreatePlayer(Item_struct, 1); }
+				if (YesNoInput()) { PrintStats(Player); free(Player); printw("Память по адресу %p Очищена\n", Player); Player = CreatePlayer(Item_struct, 1); }
 				else {
 					MenuReturn(); continue;
 				}
@@ -73,6 +77,27 @@ int main() {
 
 			if (Player == NULL) { printw("Не удалось создать персонажа.\n"); MenuReturn(); continue; }
 			printw("Персонаж %s создан!\n");
+			MenuReturn();
+			break;
+
+		case MENU_save:
+			EraseRefresh();
+			if (Player == NULL) { printw("Сначала создайте персонажа!\n"); MenuReturn(); break; }
+			if (PlayerSave(Player)) printw("Персонаж сохранен!\n");
+			else printw("Ошибка сохранения\n");
+			refresh();
+			MenuReturn();
+			break;
+		
+		case MENU_load:
+			EraseRefresh();
+			PlayerInstance* Loaded_Player = NULL;
+			Loaded_Player = LoadSave();
+			if (Loaded_Player != NULL) { 
+				if (Player!= NULL) free(Player); //Удаляем старый указатель и присваиваем новый (loaded_Player)
+				Player = malloc(sizeof(PlayerInstance));
+				Player = Loaded_Player;
+			};
 			MenuReturn();
 			break;
 
@@ -120,6 +145,13 @@ int main() {
 				printw("Уже слишком поздно!\n"); break;
 			}
 			Journey(Player, Item_struct);
+			MenuReturn();
+			break;
+
+		case MENU_stats:
+			EraseRefresh();
+			if (Player == NULL) { printw("Сначала создайте персонажа!\n"); MenuReturn(); break; }
+			PrintStats(Player);
 			MenuReturn();
 			break;
 		}

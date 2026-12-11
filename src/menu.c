@@ -12,7 +12,7 @@ void MenuReturn() {
 
 
 
-int MenuSelect(WINDOW* console, char* names_array[], char* name, int last_menuCase, int menu_count, int padding) {
+int MenuSelect(WINDOW* console, const char* names_array[], char* name, int last_menuCase, int menu_count, int padding) {
 	int menuCase = last_menuCase;
 	int coordX, coordY;
 	int key;

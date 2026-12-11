@@ -1,6 +1,8 @@
 #include "utils.h"
 #include "menu.h"
 #include <stdio.h>
+#include <direct.h>
+#include <windows.h>
 
 //я гребанный ~~архитектор~~ программист
 void EraseRefresh() {
@@ -98,4 +100,75 @@ void TimeSkip(PlayerInstance* ptr_Player) {
 	}
 	printw("Подождал %d Часов. Текущее время: День %d, %d:00\n", hours, ptr_Player->current_day, ptr_Player->current_hour);
 	refresh();
+}
+
+int PlayerSave(PlayerInstance* Player) {
+	char filename[64];
+	snprintf(filename, sizeof(filename), "saves/%s.bin", Player->name);
+
+	DWORD attribute = GetFileAttributesA("saves");
+	if (!(attribute != INVALID_FILE_ATTRIBUTES &&
+		(attribute & FILE_ATTRIBUTE_DIRECTORY)))
+		_mkdir("saves");
+
+	FILE* savefile = fopen(filename, "wb");
+	if (savefile == NULL) return 0;
+	size_t saved = fwrite(Player, sizeof(PlayerInstance), 1, savefile);
+	fclose(savefile);
+	return saved == 1;
+}
+
+PlayerInstance* LoadSave() {
+	WIN32_FIND_DATAA fd;
+	HANDLE hFind = FindFirstFileA("saves\\*", &fd);
+	if (hFind == INVALID_HANDLE_VALUE) return;
+
+	char** savenames = malloc(sizeof(char*));
+	savenames[0] = "Назад";
+	int len = 1;
+	do {
+		if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+			savenames = realloc(savenames, (len + 1) * sizeof(char*));
+
+			savenames[len] = malloc(strlen(fd.cFileName) + 1);
+
+			strcpy_s(savenames[len], strlen(fd.cFileName) + 1, fd.cFileName);
+
+			len++;
+		}
+	} while (FindNextFileA(hFind, &fd));
+	FindClose(hFind);
+
+	
+	int last_menuCase = 0;
+	if (len <= 1) {
+		mvprintw(2, 0, "\nНет файлов загрузки!\n");
+		move(0, 0); refresh();
+	}
+	last_menuCase = MenuSelect(stdscr, savenames, NULL, last_menuCase, len, 30);
+
+	if (last_menuCase == 0) { 
+		for (int i = 1; i < len; i++)
+			free(savenames[i]);
+		free(savenames);
+		EraseRefresh();
+		return NULL; // в main перехватываем нуль чтобы не затереть существующего персонажа
+	}
+	PlayerInstance* Player = malloc(sizeof(PlayerInstance));
+
+	char save_path[64];
+	snprintf(save_path, sizeof(save_path), "saves/%s", savenames[last_menuCase]);
+	for (int i = 1; i < len; i++)
+		free(savenames[i]);
+	free(savenames);
+	FILE* save = fopen(save_path, "rb");
+	if (save == NULL) { EraseRefresh(); printw("Не удалось загрузить файл сохранения\n"); refresh();  free(Player); return NULL; }
+	else {
+		size_t readed = fread(Player, sizeof(PlayerInstance), 1, save);
+		fclose(save);
+		if (readed != 1) { EraseRefresh(); printw("Не удалось загрузить данные сохранения\n"); refresh(); free(Player);  return NULL; }
+	}
+	EraseRefresh(); printw("Персонаж загружен!\n"); refresh();
+	return Player;
+
 }

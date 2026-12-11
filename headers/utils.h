@@ -17,3 +17,7 @@ void calculating_workHours(int work_hours, int* current_hour, int* current_day);
 void CheckLogs();
 
 void TimeSkip(PlayerInstance* ptr_Player);
+
+int PlayerSave(PlayerInstance* Player);
+
+PlayerInstance* LoadSave();

@@ -1,6 +1,9 @@
 #include "player.h"
 #include <stdio.h>
 #include <curses.h>
+#pragma warning(disable: 4996)
+
+
 
 PlayerInstance* CreatePlayer(ItemsDict Item_struct[], int doRandInventory) {
 	PlayerInstance* Player = malloc(sizeof(PlayerInstance));
@@ -36,6 +39,16 @@ PlayerInstance* CreatePlayer(ItemsDict Item_struct[], int doRandInventory) {
 	}
 	Player->current_day = START_DAY;
 	Player->current_hour = START_HOUR;
+	Player->stat.defeated_enemies = 0;
+	Player->stat.herb_count = 0;
+	Player->stat.max_damage = 0;
+	Player->stat.max_income_damage = 0;
+	Player->stat.max_range = 0;
+	Player->stat.res_count = 0;
+	Player->stat.steps = 0;
+	Player->stat.time_record = 0;
+	Player->stat.has_record = 0;
+	Player->stat.time_sum = 0;
 	return Player;
 }
 
@@ -61,11 +74,33 @@ int AddToInventory(int item_id, PlayerInstance* Player, const ItemsDict Item_str
 		}
 		else {
 			Player->inventory[slot].id = Item_struct[MAP].id;
-			Player->inventory[slot].count += 1;
+			Player->inventory[slot].count += 1;	
 			return 1;
 
 		}
 	}
 	else Player->inventory[slot].count += 1;
 	return 1;
+}
+
+void PrintStats(PlayerInstance* Player) {
+	printw("=== СТАТИСТИКА ===\n");
+	if (Player->stat.has_record) {
+		printw("Рекорд прохождения кольца: %02llu:%02llu:%02llu\n",
+			Player->stat.time_record / 3600,
+			(Player->stat.time_record / 60) % 60,
+			Player->stat.time_record % 60
+		);
+	}
+	else printw("Рекорд прохождения кольца: нет\n");
+
+	printw("Общее время игры: %02llu:%02llu:%02llu\n",
+		Player->stat.time_sum / 3600,
+		(Player->stat.time_sum / 60) % 60,
+		Player->stat.time_sum % 60
+	);
+	printw("Количество шагов: %d\nСобрано ресурсов: %d\nПодобрано растений:%d\nМаксимальная дальность: %d\nВрагов побеждено: %d\nМаксимальный урон: %d\nМаксимальный полученный урон: %d\n", \
+		Player->stat.steps, Player->stat.res_count, Player->stat.herb_count, Player->stat.max_range, Player->stat.defeated_enemies, Player->stat.max_damage, Player->stat.max_income_damage);
+	refresh();
+	
 }

@@ -72,6 +72,8 @@ void DeleteMap(MapStruct* map);
 
 void PrintMap(MapStruct map, int sleep);
 
+void JourneyResume(PlayerInstance* Player, MapStruct* Map);
+
 void GetRandomCoords(int* ptr_x, int* ptr_y, MapStruct map);
 
 void PrintBottomBar(MapStruct map, PlayerInstance* Player);

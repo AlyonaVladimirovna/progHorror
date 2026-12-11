@@ -2,6 +2,7 @@
 #include "inventory.h"
 #include "consoleinput.h"
 #include <Windows.h>
+#include <time.h>
 
 #define MAX_PLAYER_NAME 33
 #define MAX_PLAYER_HP 100
@@ -14,6 +15,11 @@
 #define START_CRIT 50
 
 typedef struct {
+	int steps, res_count, herb_count, defeated_enemies, max_range, max_damage, max_income_damage, has_record;
+	time_t time_record, time_sum;
+}PlayerStats;
+
+typedef struct {
 	char name[MAX_PLAYER_NAME];
 	int coordX, coordY;
 	ItemStack inventory[INVENTORY_SLOTS];
@@ -23,10 +29,14 @@ typedef struct {
 	int gold;
 	int current_day;
 	int current_hour;
+	PlayerStats stat;
 }PlayerInstance;
+
 
 PlayerInstance* CreatePlayer(ItemsDict Item_struct[], int DoRandInventory);
 
 void PrintPlayerCard(PlayerInstance* ptr_player, ItemsDict Item_struct[]);
 
 int AddToInventory(int item_id, PlayerInstance* Player, const ItemsDict Item_struct[]);
+
+void PrintStats(PlayerInstance* ptr_player);

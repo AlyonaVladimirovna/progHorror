@@ -3,7 +3,7 @@
 #include <curses.h>
 
 
-#define MENU_COUNT 8
+#define MENU_COUNT 11
 #define MENU_HORIZONTAL_PADDING 35
 #define TIME_MENU_COUNT 4
 #define INVENTORY_MENU_COUNT 7
@@ -11,14 +11,17 @@
 
 //ID меню
 enum MENU {
-	MENU_exit = 0,
-	MENU_createPlayer = 1,
-	MENU_PlayerCard = 2,
-	MENU_time = 3,
-	MENU_inventory = 4,
-	MENU_diary = 5,
-	MENU_logs = 6,
-	MENU_journey = 7
+	MENU_exit,
+	MENU_createPlayer,
+	MENU_save,
+	MENU_load,
+	MENU_PlayerCard,
+	MENU_time ,
+	MENU_inventory ,
+	MENU_diary ,
+	MENU_logs ,
+	MENU_journey ,
+	MENU_stats 
 };
 
 enum TIME_MENU {
@@ -42,6 +45,6 @@ void TimeMenuHandle(WINDOW* console, PlayerInstance* Player);
 
 void MenuReturn();
 
-int MenuSelect(WINDOW* console, char* names_array[], char* name, int last_menuCase, int menu_count, int padding);
+int MenuSelect(WINDOW* console, const char* names_array[], char* name, int last_menuCase, int menu_count, int padding);
 
 void InventoryMenuHandle(WINDOW* console, PlayerInstance* Player, const ItemsDict Item_struct[]);
